@@ -319,21 +319,21 @@ the file is outside any project."
         (message "%s" path)
         path))))
 
+(when-let ((zen (executable-find "zen-browser")))
+  (setq browse-url-generic-program zen
+        browse-url-browser-function #'browse-url-generic
+        browse-url-secondary-browser-function #'browse-url-generic))
+
 (defun open-file-in-browser ()
-  "Open the visited file, or the file at point in Dired, in Zen.
-Use the default browser when Zen is not installed."
+  "Open the visited file, or the file at point in Dired, in the browser."
   (interactive)
   (let ((file (cond
                ((derived-mode-p 'dired-mode) (dired-get-filename nil t))
                ((derived-mode-p 'eaf-mode) (bound-and-true-p eaf--buffer-url))
-               (t (buffer-file-name (buffer-base-buffer)))))
-        (zen (executable-find "zen-browser")))
+               (t (buffer-file-name (buffer-base-buffer))))))
     (unless file
       (user-error "This buffer visits no file"))
-    (if zen
-        (let ((browse-url-generic-program zen))
-          (browse-url-generic (browse-url-file-url file)))
-      (browse-url (browse-url-file-url file)))))
+    (browse-url (browse-url-file-url file))))
 
 (defun delete-current-file ()
   (interactive)
