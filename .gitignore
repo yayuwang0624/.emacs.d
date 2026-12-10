@@ -35,6 +35,8 @@ lsp-ltex/
 parinfer-rust/
 tramp-rpc/
 tree-sitter/
+esync/
+parinfer-rust-emacs/
 
 .dap-breakpoints
 .gdb_history
@@ -59,3 +61,7 @@ tabsession.el
 tramp
 transient/
 url/
+auto-save-list/
+backup/
+bookmarks
+eshell/
