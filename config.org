@@ -1433,7 +1433,7 @@ The indent flag is added from `indent-tabs-mode' and `bibtex-field-indentation'.
 #+end_src
 
 ** agda
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp :tangle no
 (use-package agda2
   :ensure nil
   :load-path (lambda () (file-name-directory (shell-command-to-string "agda-mode locate")))
@@ -3559,7 +3559,9 @@ gets that window's size."
   (org-cite-insert-processor 'citar)
   (org-cite-follow-processor 'citar)
   (org-cite-activate-processor 'citar)
+  (org-cite-export-processors '((t csl)))
   :config
+  (require 'oc-csl)
   (defvar citar-venue-abbreviations
     '(("ePrint" . "ePrint")
       ("Communications in Cryptology" . "CiC")
@@ -3636,7 +3638,66 @@ gets that window's size."
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer
       (when (derived-mode-p 'org-mode)
-        (citar-setup-org-capf)))))
+        (citar-setup-org-capf))))
+  (defvar citar-resource-type-keys
+    '((note . ?n) (create-note . ?n) (url . ?l) (file . ?f))
+    "Alist of (TYPE . KEY) giving the key that picks a resource of TYPE.")
+  (defun citar-resource-key-choices (cands)
+    "Return (KEY . CAND) for each of CANDS.
+The first resource of a type takes its key from `citar-resource-type-keys',
+the next one the upcased key, and any further ones a digit."
+    (let (used)
+      (mapcar (lambda (cand)
+                (let* ((base (alist-get (get-text-property 0 'citar--resource cand)
+                                        citar-resource-type-keys ?r))
+                       (key (seq-find (lambda (k) (not (memq k used)))
+                                      (append (list base (upcase base)) "123456789" nil))))
+                  (push key used)
+                  (cons key cand)))
+              cands)))
+  (defvar citar-resource-menu-citekeys nil
+    "Citation keys whose resources `citar-resource-menu' offers.")
+  (defvar citar-resource-menu-choices nil
+    "Alist of (KEY . CAND) shown by `citar-resource-menu'.")
+  (defun citar-resource-open (cand)
+    "Open resource CAND, creating the note when CAND offers to create one."
+    (if (eq (get-text-property 0 'citar--resource cand) 'create-note)
+        (citar-create-note (citar--extract-candidate-citekey cand))
+      (citar--open-resource cand)))
+  (defun citar-resource-menu-open ()
+    "Open the resource bound to the key of the invoked `citar-resource-menu' suffix."
+    (interactive)
+    (citar-resource-open
+     (cdr (assq (string-to-char (oref (transient-suffix-object) key))
+                citar-resource-menu-choices))))
+  (defun citar-resource-menu-children (_)
+    "Return one suffix per resource of `citar-resource-menu-citekeys'."
+    (setq citar-resource-menu-choices
+          (citar-resource-key-choices
+           (cdr (apply #'citar--get-resource-candidates citar-resource-menu-citekeys
+                       (mapcan (lambda (type) (list type t)) citar-open-resources)))))
+    (transient-parse-suffixes
+     'citar-resource-menu
+     (mapcar (pcase-lambda (`(,key . ,cand))
+               (list (char-to-string key)
+                     (format "%-14s %s"
+                             (citar--select-group-related-resources cand nil)
+                             (substring-no-properties
+                              (citar--select-group-related-resources cand t)))
+                     #'citar-resource-menu-open))
+             citar-resource-menu-choices)))
+  (defun citar-resource-menu-search ()
+    "Pick a resource of `citar-resource-menu-citekeys' from the search panel."
+    (interactive)
+    (citar-open citar-resource-menu-citekeys))
+  (transient-define-prefix citar-resource-menu (citekeys)
+    "Open a note, link or file of CITEKEYS with one key."
+    [[:description (lambda () (concat (string-join citar-resource-menu-citekeys ", ") "\n"))
+      :setup-children citar-resource-menu-children]]
+    [("SPC" "Search" citar-resource-menu-search)]
+    (interactive (list (citar-select-refs)))
+    (setq citar-resource-menu-citekeys citekeys)
+    (transient-setup 'citar-resource-menu)))
 #+end_src
 
 ** org-literature
@@ -3662,7 +3723,7 @@ gets that window's size."
   (miao-leader-define-major-keys '(org-mode eaf-mode)
     '("n o" . org-literature-interleave))
   (miao-leader-define-keys
-   '("n n" . citar-open)
+   '("n n" . citar-resource-menu)
    '("n e" . org-literature-open-entry)
    '("n l" . org-literature-add-paper)
    '("n s" . org-literature-search-notes)
