@@ -3330,6 +3330,18 @@ variable `project-local-identifier' to be considered a project."
       (persp-show-persps)))
 
   (add-hook 'persp-activated-functions #'persp-show-persps-after-activate)
+
+  (defun persp-pick ()
+    "Switch perspective, offering the current one last."
+    (interactive)
+    (let* ((current (safe-persp-name (get-current-persp)))
+           (vertico-sort-override-function
+            (lambda (names)
+              (let ((sorted (funcall vertico-sort-function names)))
+                (if (member current sorted)
+                    (append (remove current sorted) (list current))
+                  sorted)))))
+      (persp-switch (persp-read-persp "to switch") nil (selected-window) t)))
  (defun persp-qualified-name (root)
      "parent/leaf form of ROOT."
      (concat (file-name-nondirectory
@@ -3413,11 +3425,11 @@ variable `project-local-identifier' to be considered a project."
  (miao-leader-define-keys
   '("f p" . open-config-file)
   '("f P" . open-config-persp)
-  '("TAB TAB" . persp-switch)
+  '("TAB TAB" . persp-pick)
   '("TAB p" . persp-prev)
   '("TAB n" . persp-next)
-  '("TAB SPC" . persp-switch)
-  '("p s" . persp-switch)
+  '("TAB SPC" . persp-pick)
+  '("p s" . persp-pick)
   '("p S" . project-scratch)
   '("TAB `" . persp-switch-last)
   '("TAB q" . persp-switch-last)
