@@ -1539,13 +1539,23 @@ The indent flag is added from `indent-tabs-mode' and `bibtex-field-indentation'.
     '("m g" . grip-mode))
   (miao-leader-define-major-keys 'markdown-mode
     '("m g" . grip-mode)))
+#+end_src
 
+** etaf
+#+begin_src emacs-lisp
 (use-package etaf-md-preview
   :ensure t
   :commands etaf-md-preview-open
   :init
   (miao-leader-define-major-keys 'markdown-mode
     '("m p" . etaf-md-preview-open)))
+
+(use-package etaf-org
+  :ensure t
+  :commands (etaf-org-open etaf-org-preview)
+  :init
+  (miao-leader-define-major-keys 'org-mode
+    '("m e" . etaf-org-open)))
 #+end_src
 
 ** org live preview
