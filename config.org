@@ -3322,6 +3322,11 @@ variable `project-local-identifier' to be considered a project."
             t)
   (setq persp-auto-save-opt 2)
   (setq persp-save-dir (expand-file-name "persp-confs/" user-emacs-directory))
+  (defun persp-save-state-when-idle ()
+    "Save perspectives to `persp-auto-save-fname' while `persp-mode' is on."
+    (when persp-mode
+      (persp-save-state-to-file)))
+  (run-with-idle-timer 60 t #'persp-save-state-when-idle)
   (setq persp-load-buffer-handle-missing-file-functions
         (list (lambda (_savelist) 'skip)))
   (defun persp-skip-dead-frame-lighter (orig frame parameter value)
@@ -3345,6 +3350,13 @@ variable `project-local-identifier' to be considered a project."
       (persp-show-persps)))
 
   (add-hook 'persp-activated-functions #'persp-show-persps-after-activate)
+
+  (defun persp-activated-args-type-only (args)
+    "Keep only the activation type of `persp-activated-functions' ARGS."
+    (list (car args)))
+
+  (advice-add 'treemacs--remove-treemacs-window-in-new-frames
+              :filter-args #'persp-activated-args-type-only)
 
   (defun persp-pick ()
     "Switch perspective, offering the current one last."
